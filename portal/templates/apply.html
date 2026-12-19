@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Apply for {{ metadata.title }}{% endblock %}
+{% block content %}
+<div style="max-width:760px; margin:0 auto;">
+
+    <p class="hint">
+        <a href="{{ url_for('documents') }}">← Back to My Documents</a>
+    </p>
+
+    <h1>{{ metadata.title }}</h1>
+
+    <p class="lead">{{ metadata.blurb }}</p>
+
+    <div class="card">
+
+        <h2>Applicant Information</h2>
+
+        <p class="hint">
+            Account holder: <strong>{{ current_name }}</strong>
+        </p>
+
+        <p class="hint">
+            Authority: {{ metadata.authority }}
+        </p>
+
+        <form method="POST"{% if doc_type == "gov_id_card" %} enctype="multipart/form-data"{% endif %}>
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {% for field in schema %}
+
+            <div style="margin-top:18px;">
+
+                <label for="{{ field.name }}">
+                    {{ field.label }}
+                </label>
+
+                {% if field.type == "textarea" %}
+
+                <textarea id="{{ field.name }}" name="{{ field.name }}" maxlength="{{ field.max }}" rows="3"
+                    required>{{ request.form.get(field.name, '') }}</textarea>
+
+                {% elif field.type == "select" %}
+
+                <select id="{{ field.name }}" name="{{ field.name }}" required>
+
+                    <option value="">Select an option</option>
+
+                    {% for choice in field.choices %}
+
+                    <option value="{{ choice }}" {% if request.form.get(field.name)==choice %}selected{% endif %}>
+                        {{ choice }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                {% else %}
+
+                <input id="{{ field.name }}" name="{{ field.name }}" type="{{ field.type }}" {% if field.max is defined
+                    and field.type=="text" %} maxlength="{{ field.max }}" {% endif %} {% if field.min is defined
+                    %}min="{{ field.min }}" {% endif %} {% if field.max is defined and field.type=="number"
+                    %}max="{{ field.max }}" {% endif %} {% if field.step is defined %}step="{{ field.step }}" {% endif
+                    %} value="{{ request.form.get(field.name, '') }}" required>
+
+                {% endif %}
+
+                {% if errors.get(field.name) %}
+
+                <p class="hint" style="color:#c0392b;">
+                    {{ errors[field.name] }}
+                </p>
+
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+            {% if doc_type == "gov_id_card" %}
+            <div style="margin-top:18px;">
+                <label for="photo">Applicant photograph (required)</label>
+                <p class="hint" id="photo-help">
+                    Choose a JPG or PNG up to 2 MB. Centre your face in the preview.
+                    The photograph will appear on the signed ID card.
+                </p>
+                <input type="file" name="photo" id="photo" required
+                       accept="image/jpeg,image/png" aria-describedby="photo-help photo-error">
+                <p id="photo-error" role="alert" style="color:#a9261b;">{{ errors.get('photo', '') }}</p>
+                <img id="photo-preview" hidden alt="Photograph as cropped for the ID card"
+                     width="144" height="180" style="object-fit:cover;background:white;border:1px solid #ccd6e4;">
+            </div>
+            <script>
+            (() => {
+                const input = document.getElementById("photo");
+                const preview = document.getElementById("photo-preview");
+                const error = document.getElementById("photo-error");
+                let url;
+                input.addEventListener("change", () => {
+                    if (url) URL.revokeObjectURL(url);
+                    preview.hidden = true;
+                    preview.removeAttribute("src");
+                    const file = input.files[0];
+                    let message = "";
+                    if (file && file.size > 2097152) message = "Choose a photo up to 2 MB.";
+                    else if (file && file.type && !["image/jpeg", "image/png"].includes(file.type))
+                        message = "Choose a JPG or PNG photo.";
+                    input.setCustomValidity(message);
+                    error.textContent = message;
+                    if (!file || message) return;
+                    url = URL.createObjectURL(file);
+                    preview.src = url;
+                    preview.hidden = false;
+                });
+                preview.addEventListener("error", () => {
+                    if (!preview.hasAttribute("src")) return;
+                    preview.hidden = true;
+                    error.textContent = "Preview unavailable. Check the photograph before submitting.";
+                });
+            })();
+            </script>
+            {% endif %}
+
+            <div style="margin-top:24px;">
+
+                <button class="btn" type="submit">
+                    Submit Application
+                </button>
+
+                <a class="pill-btn" href="{{ url_for('documents') }}" style="margin-left:10px;">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <div class="note" style="margin-top:20px;">
+
+        <strong>Security Notice</strong>
+
+        <p>
+            Your application will be stored in the portal database.
+            The signing service will generate an ML-DSA-65 digital signature
+            through the hybrid encrypted communication channel.
+        </p>
+
+        <p class="hint">
+            This is an academic demonstration. It does not issue
+            legally valid government certificates.
+        </p>
+
+    </div>
+
+    </div>
+
+{% endblock %}

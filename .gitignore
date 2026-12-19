@@ -1,0 +1,93 @@
+# ==========================================
+# Python virtual environments
+# ==========================================
+pqc-env/
+venv/
+.venv/
+env/
+
+# ==========================================
+# Native cryptographic library
+# ==========================================
+liboqs/
+
+# ==========================================
+# Python cache and build files
+# ==========================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# ==========================================
+# Cryptographic keys and secrets
+# ==========================================
+signing/keys/
+*.key
+*.pem
+*.p12
+*.pfx
+*.priv
+*.secret
+portal_secret
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# SQLite databases
+# ==========================================
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# ==========================================
+# Generated certificates and signatures
+# ==========================================
+samples/
+signing/samples/
+*.sig
+portal/generated/
+portal/certificates/
+portal/uploads/
+portal/photos/
+portal/instance/
+
+# ==========================================
+# Temporary development scripts
+# ==========================================
+/DigiSeva-*.py
+
+# ==========================================
+# Backups and temporary files
+# ==========================================
+*.bak
+*.backup
+*.tmp
+*.log
+*~
+backups/
+*_backup.py
+
+# ==========================================
+# Windows and WSL metadata
+# ==========================================
+*:Zone.Identifier
+*.Zone.Identifier
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Editor configuration
+# ==========================================
+.vscode/
+.idea/
+*.swp
+.DS_Store

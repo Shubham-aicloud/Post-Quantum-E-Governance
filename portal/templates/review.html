@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Review application{% endblock %}
+{% block content %}
+<div style="max-width:850px;margin:auto;">
+  <a href="{{ url_for('admin_dashboard') }}">← Back to Admin Dashboard</a>
+  <h1>Review application</h1>
+  <div class="card">
+    <h2>{{ metadata.title }}</h2>
+    <p>{{ document.number }} · Submitted {{ document.submitted_at|replace('T',' ') }}</p>
+    <p><strong>Status</strong> &nbsp;{{ document.status|title }}</p>
+    {% if document.photo %}
+    <img src="{{ url_for('review_photo', doc_id=document.id) }}" width="144" height="180" alt="Applicant photograph">
+    {% endif %}
+    <dl>
+    {% for label, value in rows %}
+      <dt><strong>{{ label }}</strong></dt>
+      <dd style="margin:4px 0 12px;overflow-wrap:anywhere">{{ value }}</dd>
+    {% endfor %}
+    </dl>
+    {% if document.status == 'pending' %}
+    <form method="post" action="{{ url_for('review_application', doc_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" name="decision" value="approved" type="submit">Approve and sign</button>
+    </form>
+    <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)">
+    <form method="post" action="{{ url_for('review_application', doc_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="reason">Reason for rejection (visible to the citizen)</label>
+      <textarea name="reason" id="reason" maxlength="500" required rows="3"></textarea>
+      <button class="btn" style="background:#a32323;margin-top:12px" name="decision" value="rejected" type="submit">Reject application</button>
+    </form>
+    {% elif document.status == 'approved' %}
+    <form method="post" action="{{ url_for('retry_admin_signing', doc_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Retry signing</button>
+    </form>
+    {% elif document.status == 'rejected' %}
+    <p>{{ document.rejection_reason }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

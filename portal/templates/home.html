@@ -1,0 +1,206 @@
+{% extends "base.html" %} {% block title %}Home{% endblock %} {% block main %}
+<section class="hero-showcase">
+
+  <img class="hero-art" src="{{ url_for('static', filename='hero-bg.jpg') }}" alt="" aria-hidden="true">
+
+  <div class="nav-wrap hero-inner">
+
+    <div class="hero-copy">
+
+      <h1 class="hero-title">
+        Welcome to <span>DigiSeva</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Secure &bull; Transparent &bull; Post-Quantum Ready
+      </p>
+
+      <div class="tricolor-bar" aria-hidden="true">
+        <span class="tc-orange"></span>
+        <span class="tc-white"></span>
+        <span class="tc-green"></span>
+      </div>
+
+      <p class="hero-desc">
+        A secure digital platform for citizen services,
+        government document issuance, and
+        post-quantum document verification.
+      </p>
+
+    </div>
+
+    <div class="login-float-card">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="flash {{ category }} compact-flash">
+        {{ message }}
+      </div>
+      {% endfor %}
+      {% endwith %}
+
+      <div class="login-card-head">
+
+        <div class="shield-badge" aria-hidden="true">
+
+          <svg class="shield-bg" viewBox="0 0 48 52" width="48" height="52" fill="none">
+            <path d="M24 3L6 10v14c0 12.2 7.6 22.8 18 26 10.4-3.2 18-13.8 18-26V10L24 3z" fill="#0d3580" />
+          </svg>
+
+          <img class="shield-emblem" src="{{ url_for('static', filename='images/emblem logo.png') }}" alt="">
+
+          <svg class="shield-lock" viewBox="0 0 18 18" width="18" height="18" fill="none">
+            <rect x="2" y="7" width="13" height="10" rx="2.5" fill="#0b2863" stroke="#ffffff" stroke-width="1.5" />
+            <path d="M5 7V4.8a3.5 3.5 0 0 1 7 0V7" stroke="#ffffff" stroke-width="1.5" />
+          </svg>
+
+        </div>
+
+        <div>
+          <h2>Login to DigiSeva</h2>
+          <p>Secure access to DigiSeva</p>
+        </div>
+
+      </div>
+
+      <div class="role-switch" role="tablist" aria-label="Select account type">
+
+        <button type="button" class="role-btn active" data-role="citizen">
+          Citizen Login
+        </button>
+
+        <button type="button" class="role-btn" data-role="admin">
+          Admin Login
+        </button>
+
+      </div>
+
+      <form method="post" action="{{ url_for('login') }}" class="login-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <input type="hidden" name="role" id="login-role" value="citizen">
+
+        <div class="input-group">
+
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+            </svg>
+          </span>
+
+          <input type="text" name="username" id="username-input" placeholder="Enter Citizen Username" required
+            autocomplete="username">
+
+        </div>
+
+        <div class="input-group">
+
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </span>
+
+          <input type="password" name="password" id="password-input" placeholder="Enter Password" required
+            autocomplete="current-password">
+
+          <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Show password">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+
+        </div>
+
+        <div class="form-row-links">
+
+          <label class="remember-chk">
+            <input type="checkbox" name="remember">
+            <span>Remember Me</span>
+          </label>
+
+          <a href="{{ url_for('login') }}" class="forgot-link">
+            Login Help
+          </a>
+
+        </div>
+
+        <button type="submit" class="btn-login-primary">
+          <span id="login-btn-label">Citizen Login</span>
+          &rarr;
+        </button>
+
+      </form>
+
+      <div class="or-sep">
+        <span>or</span>
+      </div>
+
+      <a href="{{ url_for('register') }}" class="btn-secondary-outline">
+        Create Citizen Account
+      </a>
+
+      <p class="card-footer-note">
+        Administrator accounts are created separately for this demonstration.
+      </p>
+
+    </div>
+
+  </div>
+
+</section>
+
+<script>
+
+  (function () {
+
+    const buttons = document.querySelectorAll(".role-btn");
+    const roleInput = document.getElementById("login-role");
+    const userInput = document.getElementById("username-input");
+    const btnLabel = document.getElementById("login-btn-label");
+    const passInput = document.getElementById("password-input");
+    const togglePass = document.getElementById("toggle-pass");
+
+    buttons.forEach(function (btn) {
+
+      btn.addEventListener("click", function () {
+
+        buttons.forEach(function (b) {
+          b.classList.remove("active");
+        });
+
+        btn.classList.add("active");
+
+        const role = btn.getAttribute("data-role");
+        roleInput.value = role;
+
+        if (role === "admin") {
+          userInput.placeholder = "Enter Admin Username";
+          btnLabel.textContent = "Admin Login";
+        } else {
+          userInput.placeholder = "Enter Citizen Username";
+          btnLabel.textContent = "Citizen Login";
+        }
+
+      });
+
+    });
+
+    if (togglePass && passInput) {
+
+      togglePass.addEventListener("click", function () {
+        passInput.type =
+          passInput.type === "password" ? "text" : "password";
+      });
+
+    }
+
+  })();
+
+</script>
+
+{% endblock %}

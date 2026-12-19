@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+{% block title %}Document Verification{% endblock %}
+
+{% block content %}
+
+<div style="max-width:850px; margin:0 auto;">
+
+  <!-- BACK NAVIGATION -->
+
+  <p class="hint">
+    {% if admin_view %}
+    <a href="{{ url_for('admin_dashboard') }}">
+      ← Back to Admin Dashboard
+    </a>
+    {% elif current_name %}
+    <a href="{{ url_for('documents') }}">
+      ← Back to My Documents
+    </a>
+    {% else %}
+    <a href="{{ url_for('home') }}">
+      ← Back to Home
+    </a>
+    {% endif %}
+  </p>
+
+  <!-- PAGE HEADING -->
+
+  <h1>Document Verification</h1>
+
+  <p class="lead">
+    {% if admin_view %}
+    Verify the digital signature of a registered document using
+    the authority's ML-DSA-65 public key.
+    {% else %}
+    Check that your registered document is authentic and has
+    not been altered.
+    {% endif %}
+  </p>
+
+  {% if is_hub %}
+
+  <!-- GUEST VERIFICATION VIEW -->
+
+  {% if guest_view %}
+
+  <div class="card">
+
+    <h2>Sign In to Verify Documents</h2>
+
+    <p>
+      Citizens can verify their own documents.
+      Administrators can verify any registered document.
+    </p>
+
+    <p style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+
+      <a class="btn" href="{{ url_for('login', role='citizen') }}">
+        Citizen Login
+      </a>
+
+      <a class="btn secondary" href="{{ url_for('login', role='admin') }}">
+        Admin Login
+      </a>
+
+    </p>
+
+  </div>
+
+  <!-- ADMINISTRATOR PDF VERIFICATION -->
+
+  {% elif admin_view %}
+
+  <div class="card">
+
+    <h2>Verify a Downloaded PDF (Admin)</h2>
+
+    <p class="hint">
+      Upload the original DigiSeva PDF. We’ll find its record
+      and verify the digital signature automatically.
+    </p>
+
+    <form method="post" action="{{ url_for('verify') }}" enctype="multipart/form-data">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label for="pdf">Downloaded PDF file</label>
+
+      <input id="pdf" type="file" name="pdf" accept=".pdf,application/pdf" required>
+
+      <div style="margin-top:16px;">
+
+        <button class="btn" type="submit">
+          Verify PDF Signature
+        </button>
+
+        <a class="btn secondary" href="{{ url_for('admin_dashboard') }}" style="margin-left:8px;">
+          Open Admin Dashboard
+        </a>
+
+      </div>
+
+    </form>
+
+  </div>
+
+  <!-- CITIZEN PDF VERIFICATION -->
+
+  {% else %}
+
+  <div class="card">
+
+    <h2>Verify a Downloaded PDF</h2>
+
+    {% if signed_docs %}
+
+    <p class="hint">
+      Select your registered document and upload your downloaded
+      PDF to check that it is authentic.
+    </p>
+
+    <form method="post" action="{{ url_for('verify') }}" enctype="multipart/form-data">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label for="doc_id">Registered Document</label>
+
+      <select id="doc_id" name="doc_id" required style="width:100%;
+                       padding:10px;
+                       border:1px solid var(--line);
+                       border-radius:8px;
+                       background:#fff;
+                       font:inherit;">
+
+        {% for d in signed_docs %}
+
+        <option value="{{ d.id }}">
+          {{ d.title }} ({{ d.number }})
+        </option>
+
+        {% endfor %}
+
+      </select>
+
+      <label for="pdf">Downloaded PDF file</label>
+
+      <input id="pdf" type="file" name="pdf" accept=".pdf,application/pdf" required>
+
+      <div style="margin-top:16px;">
+
+        <button class="btn" type="submit">
+          Verify Document
+        </button>
+
+      </div>
+
+    </form>
+
+    {% else %}
+
+    <p>You do not have any signed documents yet.</p>
+
+    <a class="btn" href="{{ url_for('documents') }}">
+      Go to My Documents
+    </a>
+
+    {% endif %}
+
+  </div>
+
+  <!-- DIRECT DOCUMENT VERIFICATION -->
+
+  {% if signed_docs %}
+
+  <div class="card">
+
+    <h2>Verify Issued Document Directly</h2>
+
+    <table>
+
+      <tr>
+        <th>Document</th>
+        <th>Number</th>
+        <th>Submitted</th>
+        <th>Action</th>
+      </tr>
+
+      {% for d in signed_docs %}
+
+      <tr>
+
+        <td>{{ d.title }}</td>
+
+        <td class="mono">{{ d.number }}</td>
+
+        <td>{{ d.issued_at }}</td>
+
+        <td>
+          <a class="btn secondary" href="{{ url_for('verify_citizen_document', doc_id=d.id) }}">
+            Verify Document
+          </a>
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </table>
+
+  </div>
+
+  {% endif %}
+
+  {% endif %}
+
+  {% endif %}
+
+  <!-- DOCUMENT INFORMATION -->
+
+  {% if document %}
+
+  <div class="card">
+
+    <h2>Document Information</h2>
+
+    <p>
+      <strong>Document:</strong>
+      {{ document.doc_type|replace('_', ' ')|title }}
+    </p>
+
+    <p>
+      <strong>Document Number:</strong>
+      {{ document.number }}
+    </p>
+
+    <p>
+      <strong>Holder:</strong>
+      {{ document.holder_name }}
+    </p>
+
+    <p>
+      <strong>Issued / Submitted:</strong>
+      {{ document.issued_at }}
+    </p>
+
+    <p class="hint">
+      {{ 'Administrator' if admin_view else 'Citizen' }}
+      verification view
+    </p>
+
+  </div>
+
+  {% endif %}
+
+  <!-- VERIFICATION UNAVAILABLE -->
+
+  {% if document and not artifact_ready %}
+
+  <div class="card" style="margin-top:20px;">
+
+    <h2>Verification Unavailable</h2>
+
+    <p>
+      This application is recorded, but the signed document
+      is not ready yet.
+    </p>
+
+    {% if not admin_view %}
+
+    <p class="hint">
+      Return to your dashboard and retry digital signing.
+    </p>
+
+    <a class="btn" href="{{ url_for('documents') }}">
+      Return to My Documents
+    </a>
+
+    {% endif %}
+
+  </div>
+
+  <!-- UNMATCHED PDF -->
+
+  {% elif result and result.unmatched|default(false) %}
+
+  <section class="result bad" data-result="unmatched" style="margin-top:20px;">
+
+    <h2>No unique PDF match</h2>
+
+    <p>
+      DigiSeva could not identify a single issued document
+      matching this file. The signature has not been checked.
+    </p>
+
+    <p>
+      Upload the original PDF. Editing, scanning or printing
+      to PDF changes its contents. Renaming the file is fine.
+    </p>
+
+    <p>
+      <strong>File:</strong>
+      {{ result.filename|e }}
+    </p>
+
+  </section>
+
+  <!-- DIGITAL SIGNATURE VERIFICATION RESULT -->
+
+  
+
+    {% elif result and result.revoked|default(false) %}
+
+    <section
+        class="result bad"
+        data-result="revoked"
+        style="
+            margin-top:20px;
+            background:#fff1f2;
+            border:2px solid #dc2626;
+        "
+    >
+
+        <h2 style="color:#b91c1c;">
+
+            Document Revoked
+
+        </h2>
+
+        <p>
+
+            The issuing authority has revoked
+            this registered document.
+
+            It is no longer valid and must not
+            be used as an active certificate.
+
+        </p>
+
+        <dl>
+
+            <dt>Document Number</dt>
+
+            <dd>
+
+                {{ document.number }}
+
+            </dd>
+
+            <dt>Document Status</dt>
+
+            <dd>
+
+                <strong style="color:#b91c1c;">
+
+                    Revoked
+
+                </strong>
+
+            </dd>
+
+            <dt>Revoked On</dt>
+
+            <dd>
+
+                {{ document.revoked_at|replace('T', ' ') }}
+
+            </dd>
+
+            <dt>Reason</dt>
+
+            <dd style="overflow-wrap:anywhere;">
+
+                {{ document.revocation_reason|e }}
+
+            </dd>
+
+        </dl>
+
+        {% if result.signature_valid %}
+
+        <p>
+
+            The original digital signature is authentic.
+            However, the issuing authority has withdrawn
+            the validity of this document.
+
+        </p>
+
+        {% else %}
+
+        <p>
+
+            The PDF signature could not be verified.
+            The registered document has also been revoked.
+
+        </p>
+
+        {% endif %}
+
+        {% if admin_view and admin_name %}
+
+        <details style="
+            margin-top:18px;
+            border-top:1px solid var(--line);
+            padding-top:14px;
+        ">
+
+            <summary style="
+                cursor:pointer;
+                font-weight:700;
+                color:var(--navy);
+            ">
+
+                View Technical Details
+
+            </summary>
+
+            <dl>
+
+                <dt>Signing Algorithm</dt>
+
+                <dd>ML-DSA-65</dd>
+
+                <dt>Signature Status</dt>
+
+                <dd>
+
+                    {{ 'Valid' if result.signature_valid
+                    else 'Verification Failed' }}
+
+                </dd>
+
+                <dt>SHA3-256 Digest</dt>
+
+                <dd class="mono"
+                    style="overflow-wrap:anywhere;">
+
+                    {{ result.digest|e }}
+
+                </dd>
+
+                <dt>Verification Key</dt>
+
+                <dd>
+
+                    {{ result.key_source|e }}
+
+                </dd>
+
+            </dl>
+
+        </details>
+
+        {% endif %}
+
+    </section>
+
+    {% elif result %}
+
+  <section class="result {{ 'ok' if result.ok else 'bad' }}"
+    data-result="{{ 'authentic' if result.ok else 'tampered' }}" style="margin-top:20px;">
+
+    {% if result.ok %}
+
+    <h2>Document Verified</h2>
+
+    {% if admin_view %}
+
+    <p>
+      The PDF matches its stored ML-DSA-65 digital signature.
+      Verification using the authority's public key succeeded.
+    </p>
+
+    {% else %}
+
+    <p>
+      This document is authentic and has not been altered
+      since it was issued.
+    </p>
+
+    {% endif %}
+
+    {% else %}
+
+    <h2>Verification Failed</h2>
+
+    {% if admin_view %}
+
+    <p>
+      The PDF may have been modified, the signature may
+      belong to a different document, or the verification
+      key may be unavailable or incorrect.
+    </p>
+
+    {% else %}
+
+    <p>
+      This document could not be verified.
+      The file may have been modified or may not match
+      the issued record.
+    </p>
+
+    {% endif %}
+
+    <p>
+      Do not treat this document as successfully verified.
+    </p>
+
+    {% endif %}
+
+    <!-- BASIC VERIFICATION DETAILS -->
+
+    <dl>
+
+      <dt>File</dt>
+
+      <dd style="min-width:0; overflow-wrap:anywhere;">
+        {{ result.filename|e }}
+      </dd>
+
+      <dt>Signature Status</dt>
+
+      <dd>
+        <strong>
+          {{ 'Valid' if result.ok else 'Verification Failed' }}
+        </strong>
+      </dd>
+
+      {% if admin_view and admin_name %}
+
+      <dt>Signing Algorithm</dt>
+
+      <dd>ML-DSA-65</dd>
+
+      {% endif %}
+
+    </dl>
+
+    <!-- EXPANDABLE TECHNICAL DETAILS - ADMIN ONLY -->
+
+    {% if admin_view and admin_name %}
+
+    <details style="margin-top:18px;
+                    border-top:1px solid var(--line);
+                    padding-top:14px;">
+
+      <summary style="cursor:pointer;
+                      font-weight:700;
+                      color:var(--navy);">
+
+        View Technical Details
+
+      </summary>
+
+      <dl style="margin-top:14px;">
+
+        <dt>SHA3-256 Digest</dt>
+
+        <dd style="min-width:0;">
+
+          <code class="mono" style="display:block;
+                       padding:10px;
+                       background:#f1f5f9;
+                       color:#172b49;
+                       border-radius:6px;
+                       white-space:normal;
+                       overflow-wrap:anywhere;
+                       user-select:all;">{{ result.digest|e }}</code>
+
+        </dd>
+
+        <dt>Verification Key</dt>
+
+        <dd>{{ result.key_source|e }}</dd>
+
+      </dl>
+
+    </details>
+
+    {% endif %}
+
+  </section>
+
+  {% endif %}
+
+  <!-- ACADEMIC DISCLAIMER -->
+
+  <p class="hint" style="margin-top:18px;">
+    This is an academic demonstration. It does not issue
+    legally valid government certificates.
+  </p>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %} {% block title %}Citizen Registration{% endblock %} {% block content %} <div
+    style="max-width: 480px; margin: 25px auto;">
+
+    <div class="card">
+
+        <h1>Create Citizen Account</h1>
+
+        <p class="lead">
+            Register to apply for and manage your demonstration documents.
+        </p>
+
+        <form method="POST">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" type="text" maxlength="100" autocomplete="name" required>
+
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+"
+                autocomplete="username" required>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+
+            <label for="confirm_password">Confirm Password</label>
+            <input id="confirm_password" name="confirm_password" type="password" minlength="8"
+                autocomplete="new-password" required>
+
+            <p style="margin-top: 18px;">
+                <button class="btn" type="submit" style="width: 100%;">
+                    Register
+                </button>
+            </p>
+
+        </form>
+
+        <p class="hint">
+            Already registered?
+            <a href="{{ url_for('login', role='citizen') }}">
+                Log in here
+            </a>.
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}

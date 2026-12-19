@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents{% endblock %}
+
+{% block content %}
+<h1>My Documents</h1>
+
+<p class="lead">
+  Hello, {{ current_name }}. Manage your submitted applications and signed documents here.
+</p>
+
+<div class="card" style="margin-bottom:22px;">
+  <h2>Apply for a Document</h2>
+  <p class="hint">Select a document type to submit a new application.</p>
+
+  <div class="grid">
+    {% for doc_type, metadata in document_types.items() %}
+    <div class="card">
+      <h3>{{ metadata.title }}</h3>
+      <p>{{ metadata.blurb }}</p>
+      <p class="hint">{{ metadata.authority }}</p>
+      <a class="btn" href="{{ url_for('apply_document', doc_type=doc_type) }}">Apply Now</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<h2>Your Applications</h2>
+
+{% if docs %}
+{% for d in docs %}
+<div class="card doc">
+  <div style="flex:1;">
+    <h3>{{ d.title }}</h3>
+    <p>{{ d.blurb }}</p>
+
+    <p class="hint">
+      Document No. {{ d.number }}
+      · Submitted {{ d.issued }}
+      · {{ d.authority }}
+    </p>
+
+    
+
+    {% if d.status == 'revoked' %}
+
+    <div style="
+        margin-top:14px;
+        padding:16px;
+        background:#fff1f2;
+        border:1px solid #fecaca;
+        border-radius:10px;
+    ">
+
+        <p>
+
+            <strong style="
+                color:#b91c1c;
+                font-size:1.05rem;
+            ">
+
+                Document Revoked
+
+            </strong>
+
+        </p>
+
+        <p style="margin-top:10px;">
+
+            This document has been revoked by
+            the issuing authority and is no longer valid.
+
+        </p>
+
+        <p style="margin-top:10px;">
+
+            <strong>Revoked On:</strong>
+
+            {{ d.revoked_at|replace('T', ' ') }}
+
+        </p>
+
+        <p style="
+            margin-top:10px;
+            overflow-wrap:anywhere;
+        ">
+
+            <strong>Reason:</strong>
+
+            {{ d.revocation_reason|e }}
+
+        </p>
+
+        <div style="
+            margin-top:16px;
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+        ">
+
+            <a
+                class="btn secondary"
+                href="{{ url_for(
+                    'verify_citizen_document',
+                    doc_id=d.id
+                ) }}"
+            >
+
+                Check Status
+
+            </a>
+
+            <a
+                class="btn"
+                href="{{ url_for(
+                    'apply_document',
+                    doc_type=d.doc_type
+                ) }}"
+            >
+
+                Apply Again
+
+            </a>
+
+        </div>
+
+    </div>
+
+    {% elif d.signed %}
+    <p>
+      <span class="badge" style="color:#16803c;">Issued · Digitally Signed</span>
+    </p>
+
+    <p class="hint">
+      Your digitally signed PDF is ready for download.
+      The detached ML-DSA-65 signature is retained internally
+      by the portal for verification.
+    </p>
+
+    <p style="display:flex; gap:12px; flex-wrap:wrap;">
+      <a class="btn" href="{{ url_for('download_document', doc_id=d.id) }}">
+        Download PDF
+      </a>
+
+      <a class="btn secondary" href="{{ url_for('verify_citizen_document', doc_id=d.id) }}">
+        Verify Signature
+      </a>
+    </p>
+
+    
+    {% elif d.status == 'pending' %}
+      <p><strong style="color:#885400;">Pending review</strong></p>
+      <p class="hint">An administrator will review your application. No action is needed.</p>
+    {% elif d.status == 'rejected' %}
+      <p><strong style="color:#a32323;">Rejected</strong></p>
+      <p style="overflow-wrap:anywhere;"><strong>Reason</strong> &mdash; {{ d.rejection_reason|e }}</p>
+      <a class="btn secondary" href="{{ url_for('apply_document', doc_type=d.doc_type) }}">Apply again</a>
+    {% elif d.status == 'approved' %}
+      <p><strong style="color:#16489b;">Approved · Signing pending</strong></p>
+      <p class="hint">Your application was approved. You can retry signing without applying again.</p>
+<form method="POST" action="{{ url_for('retry_signing', doc_id=d.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Retry Digital Signing</button>
+    </form>
+    {% endif %}
+
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card" style="text-align:center; padding:35px 20px;">
+  <h2>No Documents Yet</h2>
+  <p>You have not submitted any document applications.</p>
+  <p class="hint">Choose one of the document types above to get started.</p>
+</div>
+{% endif %}
+
+{% endblock %}

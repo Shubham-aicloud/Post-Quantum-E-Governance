@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ 'Admin' if role == 'admin' else 'Citizen' }} Login
+{% endblock %}
+
+{% block content %}
+
+<div style="max-width: 460px; margin: 18px auto;">
+
+  <div class="tabs" style="justify-content: center;">
+
+    <a class="tab {{ 'active' if role == 'citizen' else '' }}" href="{{ url_for('login', role='citizen') }}">
+      Citizen Login
+    </a>
+
+    <a class="tab {{ 'active' if role == 'admin' else '' }}" href="{{ url_for('login', role='admin') }}">
+      Admin Login
+    </a>
+
+  </div>
+
+  <div class="card">
+
+    <h1>
+      {{ 'Admin' if role == 'admin' else 'Citizen' }} Login
+    </h1>
+
+    <form method="post" action="{{ url_for('login', role=role) }}">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <input type="hidden" name="role" value="{{ role }}">
+
+      <label for="username">Username</label>
+
+      <input id="username" type="text" name="username" required autocomplete="username">
+
+      <label for="password">Password</label>
+
+      <input id="password" type="password" name="password" required autocomplete="current-password">
+
+      <div style="margin-top: 18px;">
+
+        <button class="btn" type="submit" style="width: 100%;">
+          Log In
+        </button>
+
+      </div>
+
+    </form>
+
+    {% if role == 'citizen' %}
+
+    <p class="hint" style="margin-top: 14px;">
+      New citizen?
+      <a href="{{ url_for('register') }}">
+        Create an account
+      </a>.
+    </p>
+
+    {% else %}
+
+    <p class="hint" style="margin-top: 14px;">
+      Administrator accounts are created separately.
+    </p>
+
+    {% endif %}
+
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,1181 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+
+{% set labels = {
+'pending': 'Pending',
+'approved': 'Awaiting signature',
+'issued': 'Issued',
+'rejected': 'Rejected',
+'revoked': 'Revoked'
+} %}
+
+
+{% macro badge(state) %}
+<span class="ds-tag {{ state }}">
+    {{ labels.get(state, 'Unknown') }}
+</span>
+{% endmacro %}
+
+
+{% macro search(label) %}
+<input type="search" aria-label="{{ label }}" placeholder="{{ label }}">
+{% endmacro %}
+
+
+<style>
+    /* ==========================================
+   DIGISEVA ADMIN DASHBOARD
+   ========================================== */
+
+    #ds .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    #ds h1,
+    #ds h2 {
+        margin: 0;
+        color: var(--navy);
+    }
+
+    #ds h2 {
+        font-size: 1.24rem;
+    }
+
+
+    /* ==========================================
+   STATISTICS CARDS
+   ========================================== */
+
+    #ds .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 22px 0;
+    }
+
+    #ds .stats a {
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--accent);
+        padding: 16px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        transition: border-color 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    #ds .stats strong {
+        display: block;
+        color: var(--navy);
+        font-size: 2rem;
+        margin-top: 6px;
+        font-weight: 750;
+    }
+
+    #ds .stats a:hover {
+        border-color: var(--accent);
+        box-shadow: 0 5px 16px rgba(15, 23, 42, 0.09);
+    }
+
+
+    /* ==========================================
+   TABLES
+   ========================================== */
+
+    #ds .scroll {
+        overflow: auto;
+        max-height: 400px;
+        margin-top: 14px;
+    }
+
+    #ds th {
+        position: sticky;
+        top: 0;
+        background: #f2f6fc;
+        white-space: nowrap;
+        color: var(--navy);
+        font-weight: 700;
+    }
+
+    #ds td,
+    #ds th {
+        padding: 12px 10px;
+        font-size: 0.88rem;
+    }
+
+    #ds tr:hover td {
+        background: #f8faff;
+    }
+
+    #ds small {
+        display: block;
+        color: var(--muted);
+        margin-top: 4px;
+        font-size: 0.83rem;
+    }
+
+
+    /* ==========================================
+   DOCUMENT STATUS BADGES
+   ========================================== */
+
+    #ds .ds-tag {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 18px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+        background: #eef2f6;
+    }
+
+    #ds .pending {
+        color: #854900;
+        background: #fff1d5;
+    }
+
+    #ds .approved {
+        color: var(--primary);
+        background: var(--info-bg);
+    }
+
+    #ds .issued {
+        color: var(--ok);
+        background: var(--ok-bg);
+    }
+
+    #ds .revoked,
+    #ds .rejected {
+        color: var(--bad);
+        background: var(--bad-bg);
+    }
+
+
+    /* ==========================================
+   COLLAPSIBLE SECTIONS
+   ========================================== */
+
+    #ds summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--navy);
+        padding: 6px 0;
+    }
+
+    #ds details.card>summary {
+        font-size: 1.1rem;
+    }
+
+    #ds details details {
+        border-top: 1px solid var(--line);
+        padding: 9px 0;
+    }
+
+    #ds details[open]>summary {
+        margin-bottom: 12px;
+    }
+
+    #ds summary:hover {
+        color: var(--primary);
+    }
+
+
+    /* ==========================================
+   SEARCH AND FILTERS
+   ========================================== */
+
+    #ds input[type=search],
+    #ds select,
+    #ds textarea {
+        border: 1px solid #bbc9dc;
+        padding: 10px;
+        border-radius: 8px;
+        background: white;
+        font: inherit;
+        color: var(--text);
+    }
+
+    #ds input[type=search] {
+        width: min(100%, 340px);
+        margin: 12px 0;
+    }
+
+    #ds textarea {
+        width: 100%;
+        resize: vertical;
+    }
+
+    #ds input[type=search]:focus,
+    #ds select:focus,
+    #ds textarea:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(15, 71, 175, 0.12);
+    }
+
+
+    /* ==========================================
+   BUTTONS
+   ========================================== */
+
+    #ds .btn {
+        font-size: 0.88rem;
+        white-space: nowrap;
+    }
+
+    #ds .danger {
+        background: #a61b1b;
+        margin-top: 12px;
+    }
+
+    #ds .danger:hover {
+        background: #841515;
+    }
+
+
+    /* ==========================================
+   GENERAL DASHBOARD STYLING
+   ========================================== */
+
+    #ds .card {
+        scroll-margin-top: 90px;
+        overflow-wrap: anywhere;
+    }
+
+    #ds [hidden] {
+        display: none !important;
+    }
+
+    #ds article {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    #ds article:last-child {
+        border-bottom: none;
+    }
+
+    #ds .section-description {
+        color: var(--muted);
+        margin: 8px 0;
+        font-size: 0.9rem;
+    }
+
+    #ds .warning-box {
+        background: #fff7f7;
+        border: 1px solid #f0c4c4;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 14px;
+    }
+
+
+    /* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+    @media (max-width: 700px) {
+
+        #ds .stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        #ds .stats a {
+            padding: 12px;
+        }
+
+        #ds .stats strong {
+            font-size: 1.65rem;
+        }
+
+        #ds table {
+            min-width: 560px;
+        }
+
+        #ds input[type=search] {
+            width: 100%;
+        }
+
+        #ds select {
+            width: 100%;
+        }
+
+        #ds h2 {
+            font-size: 1.1rem;
+        }
+    }
+</style>
+
+
+<div id="ds">
+
+    <!-- ======================================
+         DASHBOARD HEADER
+         ====================================== -->
+
+    <div class="bar">
+
+        <div>
+
+            <h1>Admin Dashboard</h1>
+
+            <small>
+                Welcome, {{ admin_name }}
+            </small>
+
+        </div>
+
+        <a class="btn" href="{{ url_for('verify') }}">
+            Verify a PDF
+        </a>
+
+    </div>
+
+
+    <!-- ======================================
+         DASHBOARD STATISTICS
+         ====================================== -->
+
+    <nav class="stats" aria-label="Dashboard shortcuts">
+
+        {% for target, title, count, color in [
+
+        (
+        'queue',
+        'Pending review',
+        pending_documents|length,
+        '#ef9225'
+        ),
+
+        (
+        'queue',
+        'Awaiting signature',
+        awaiting_signature|length,
+        '#3564ba'
+        ),
+
+        (
+        'active',
+        'Active certificates',
+        issued_docs|length,
+        '#168252'
+        ),
+
+        (
+        'people',
+        'Registered citizens',
+        citizens|length,
+        '#64748b'
+        )
+
+        ] %}
+
+        <a href="#{{ target }}" style="--accent:{{ color }}">
+
+            {{ title }}
+
+            <strong>{{ count }}</strong>
+
+        </a>
+
+        {% endfor %}
+
+    </nav>
+
+
+    <!-- ======================================
+         APPLICATION REVIEW
+         ====================================== -->
+
+    <section class="card" id="queue" data-filter>
+
+        <h2>Application Review</h2>
+
+        <p class="section-description">
+            Review submitted applications and complete
+            pending digital signatures.
+        </p>
+
+        {% if pending_documents or awaiting_signature %}
+
+        {{ search('Search applicant or document number') }}
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Application</th>
+                        <th>Applicant</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for d in pending_documents + awaiting_signature %}
+
+                    <tr data-item>
+
+                        <td>
+
+                            <strong>
+                                {{ document_types.get(
+                                d.doc_type, {}
+                                ).get('title', d.doc_type) }}
+                            </strong>
+
+                            <small>{{ d.number }}</small>
+
+                        </td>
+
+                        <td>{{ d.holder_name }}</td>
+
+                        <td>
+                            {{ d.submitted_at|replace('T', ' ') }}
+                        </td>
+
+                        <td>
+                            {{ badge(d.status) }}
+                        </td>
+
+                        <td>
+
+                            <a class="btn" href="{{ url_for(
+                                    'review_application',
+                                    doc_id=d.id
+                                ) }}">
+
+                                {{ 'Review'
+                                if d.status == 'pending'
+                                else 'Open for signing' }}
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <p class="hint">
+            No applications need your attention.
+        </p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ======================================
+         RECENT APPLICATIONS
+         ====================================== -->
+
+    <section class="card" data-filter>
+
+        <h2>Recent Applications</h2>
+
+        <p class="section-description">
+            Search and filter the latest 20 applications.
+        </p>
+
+        <div class="bar">
+
+            {{ search('Search name, type or document number') }}
+
+            <select aria-label="Filter applications by status">
+
+                <option value="">
+                    All statuses
+                </option>
+
+                {% for value, title in labels.items() %}
+
+                <option value="{{ value }}">
+                    {{ title }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Document</th>
+                        <th>Citizen</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for d in recent_documents %}
+
+                    <tr data-item data-state="{{ d.status }}">
+
+                        <td>
+
+                            <strong>{{ d.title }}</strong>
+
+                            <small>{{ d.number }}</small>
+
+                        </td>
+
+                        <td>{{ d.holder_name }}</td>
+
+                        <td>
+                            {{ d.issued_at|replace('T', ' ') }}
+                        </td>
+
+                        <td>
+                            {{ badge(d.status) }}
+                        </td>
+
+                        <td>
+
+                            {% if d.signed %}
+
+                            <a href="{{ url_for(
+                                'verify_admin_document',
+                                doc_id=d.id
+                            ) }}">
+
+                                {{ 'Check status'
+                                if d.status == 'revoked'
+                                else 'Verify' }}
+
+                            </a>
+
+                            {% else %}
+
+                            <a href="{{ url_for(
+                                'review_application',
+                                doc_id=d.id
+                            ) }}">
+                                View
+                            </a>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5">
+                            No applications yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- ======================================
+         REGISTERED CITIZENS
+         ====================================== -->
+
+    <details class="card" id="people" data-filter>
+
+        <summary>
+            Registered Citizens · {{ citizens|length }}
+        </summary>
+
+        <p class="section-description">
+            View registered citizen accounts and
+            document application counts.
+        </p>
+
+        {{ search('Search citizen name or username') }}
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Documents</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for c in citizens %}
+
+                    <tr data-item>
+
+                        <td>{{ c.full_name }}</td>
+
+                        <td>
+                            <code>{{ c.username }}</code>
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ c.document_count }}
+                            </strong>
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </details>
+
+
+    <!-- ======================================
+         ACTIVE CERTIFICATES AND REVOCATION
+         ====================================== -->
+
+    <details class="card" id="active" data-filter>
+
+        <summary>
+            Active Certificates and Revocation · {{ issued_docs|length }}
+        </summary>
+
+        <p class="section-description">
+            Select an issued certificate to verify
+            or permanently revoke it.
+        </p>
+
+        {{ search('Search holder or certificate number') }}
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            {% for d in issued_docs %}
+
+            <details data-item>
+
+                <summary>
+
+                    {{ d.number }}
+
+                    ·
+
+                    {{ d.holder_name }}
+
+                </summary>
+
+                <p>
+
+                    <a href="{{ url_for(
+                        'verify_admin_document',
+                        doc_id=d.id
+                    ) }}">
+
+                        Verify certificate
+
+                    </a>
+
+                </p>
+
+                <div class="warning-box">
+
+                    <strong style="color:#a61b1b;">
+                        Permanent Document Revocation
+                    </strong>
+
+                    <p class="hint">
+                        Revocation invalidates this certificate.
+                        The original signed document will be retained
+                        for verification and audit purposes.
+                    </p>
+
+                    <form method="post" action="{{ url_for(
+                            'revoke_document',
+                            doc_id=d.id
+                        ) }}">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <label for="reason-{{ d.id }}">
+                            Reason for revocation
+                        </label>
+
+                        <textarea id="reason-{{ d.id }}" name="reason" rows="3" maxlength="500"
+                            placeholder="Enter the reason for revoking this certificate" required></textarea>
+
+                        <small>
+                            The citizen will be able to view this reason.
+                        </small>
+
+                        <label>
+
+                            <input type="checkbox" name="confirm" value="yes" required style="width:auto;">
+
+                            I confirm permanent revocation of
+                            {{ d.number }}.
+
+                        </label>
+
+                        <button class="btn danger" type="submit">
+
+                            Revoke Certificate
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+
+    <!-- ======================================
+         REVOCATION HISTORY
+         ====================================== -->
+
+    <details class="card" data-filter>
+
+        <summary>
+            Recent Revocations · {{ revoked_docs|length }} shown
+        </summary>
+
+        <p class="section-description">
+            Review previously revoked certificates
+            and their recorded reasons.
+        </p>
+
+        {{ search('Search revoked certificates') }}
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            {% for d in revoked_docs %}
+
+            <article data-item>
+
+                {{ badge('revoked') }}
+
+                <a href="{{ url_for(
+                    'verify_admin_document',
+                    doc_id=d.id
+                ) }}">
+
+                    {{ d.number }}
+
+                </a>
+
+                · {{ d.holder_name }}
+
+                <small>
+
+                    Revoked on
+                    {{ d.revoked_at|replace('T', ' ') }}
+
+                </small>
+
+                <p>
+
+                    <strong>Reason:</strong>
+
+                    {{ d.revocation_reason }}
+
+                </p>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+
+    <!-- ======================================
+         SIGNING AUTHORITY
+         ====================================== -->
+
+    <section class="card">
+
+        <div class="bar">
+
+            <h2>Signing Authority</h2>
+
+            {% if key_ready and fingerprint %}
+
+            <span class="ds-tag issued">
+                Public key published
+            </span>
+
+            {% else %}
+
+            <span class="ds-tag revoked">
+                Public key unavailable
+            </span>
+
+            {% endif %}
+
+        </div>
+
+        <p>
+
+            <strong>Signing algorithm:</strong>
+
+            {{ algorithm }}
+
+            {% if algorithm == "ML-DSA-65" %}
+
+            · NIST FIPS 204
+
+            {% endif %}
+
+        </p>
+
+        {% if key_ready and fingerprint %}
+
+        <details>
+
+            <summary>
+                View Technical Details
+            </summary>
+
+            <p class="hint">
+                SHA3-256 public key fingerprint
+            </p>
+
+            <code id="fp" style="
+                    display:block;
+                    user-select:all;
+                    white-space:normal;
+                    overflow-wrap:anywhere;
+                ">{{ fingerprint }}</code>
+
+            <div style="
+                display:flex;
+                gap:10px;
+                flex-wrap:wrap;
+                margin-top:16px;
+            ">
+
+                <button id="copy-fp" type="button" class="btn secondary">
+                    Copy fingerprint
+                </button>
+
+                <a class="btn" href="{{ url_for('public_key') }}" download>
+                    Download public key
+                </a>
+
+            </div>
+
+            <small id="copy-result" role="status"></small>
+
+        </details>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ======================================
+         SYSTEM AUDIT LOG
+         ====================================== -->
+
+    <details class="card" data-filter>
+
+        <summary>
+            System Audit Log · {{ log|length }} recent events
+        </summary>
+
+        <p class="section-description">
+            Monitor account activity, document processing
+            and recorded security events.
+        </p>
+
+        {{ search('Search name, role or event') }}
+
+        <small role="status"></small>
+
+        <div class="scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Time</th>
+                        <th>Role</th>
+                        <th>Name</th>
+                        <th>Event</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for e in log %}
+
+                    <tr data-item>
+
+                        <td>
+                            {{ e.created_at|replace('T', ' ') }}
+                        </td>
+
+                        <td>
+                            {{ e.actor_type|title }}
+                        </td>
+
+                        <td>
+                            {{ e.actor_name }}
+                        </td>
+
+                        <td>
+                            {{ e.action|replace('_', ' ')|capitalize }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </details>
+
+</div>
+
+
+<!-- ==========================================
+     DASHBOARD INTERACTIVITY
+     ========================================== -->
+
+<script>
+
+    (() => {
+
+        const root = document.getElementById('ds');
+
+
+        // Open the selected dashboard section.
+
+        root.querySelectorAll('.stats a').forEach(link => {
+
+            link.onclick = () => {
+
+                const section = document.getElementById(
+                    link.hash.slice(1)
+                );
+
+                if (section && section.tagName === 'DETAILS') {
+
+                    section.open = true;
+
+                }
+
+            };
+
+        });
+
+
+        // Search and filter dashboard records.
+
+        root.querySelectorAll('[data-filter]').forEach(panel => {
+
+            const input = panel.querySelector(
+                'input[type=search]'
+            );
+
+            if (!input) return;
+
+            const select = panel.querySelector('select');
+
+            const items = Array.from(
+                panel.querySelectorAll('[data-item]')
+            );
+
+            const status = panel.querySelector(
+                '[role=status]'
+            );
+
+
+            function update() {
+
+                const query = input.value
+                    .trim()
+                    .toLowerCase();
+
+                let count = 0;
+
+                items.forEach(item => {
+
+                    const text = (
+                        item.querySelector('summary') || item
+                    ).textContent.toLowerCase();
+
+                    const matchesSearch = text.includes(query);
+
+                    const matchesStatus = (
+                        !select ||
+                        !select.value ||
+                        item.dataset.state === select.value
+                    );
+
+                    item.hidden = !(
+                        matchesSearch && matchesStatus
+                    );
+
+                    if (!item.hidden) {
+                        count++;
+                    }
+
+                });
+
+
+                if (!items.length) {
+
+                    status.textContent = 'No records yet.';
+
+                } else if (count) {
+
+                    status.textContent =
+                        count + ' of ' +
+                        items.length + ' shown';
+
+                } else {
+
+                    status.textContent =
+                        'No matching records found.';
+
+                }
+
+            }
+
+
+            input.addEventListener('input', update);
+
+            if (select) {
+
+                select.addEventListener('change', update);
+
+            }
+
+            update();
+
+        });
+
+
+        // Copy authority public key fingerprint.
+
+        const copy = document.getElementById('copy-fp');
+
+        if (copy) {
+
+            copy.onclick = async () => {
+
+                const value = document.getElementById('fp');
+
+                const status = document.getElementById(
+                    'copy-result'
+                );
+
+                try {
+
+                    await navigator.clipboard.writeText(
+                        value.textContent.trim()
+                    );
+
+                    status.textContent =
+                        'Fingerprint copied successfully.';
+
+                } catch {
+
+                    const range = document.createRange();
+
+                    range.selectNodeContents(value);
+
+                    window.getSelection().removeAllRanges();
+
+                    window.getSelection().addRange(range);
+
+                    status.textContent =
+                        'Press Ctrl+C or Command+C to copy.';
+
+                }
+
+            };
+
+        }
+
+    })();
+
+</script>
+
+{% endblock %}
